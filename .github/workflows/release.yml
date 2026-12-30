@@ -1,0 +1,27 @@
+name: Release
+
+on:
+  push:
+    branches: [main]
+
+permissions:
+  contents: write # tag and GitHub release
+  issues: write # labels on the release pull request
+  pull-requests: write
+  actions: write # start CI below
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      # Opens or updates the release pull request. Once that is merged, creates the tag and release.
+      - uses: googleapis/release-please-action@v5
+        id: release
+      # GitHub does not start workflows for pull requests opened with its built-in token
+      - name: Run CI on the release pull request
+        if: steps.release.outputs.prs_created == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BRANCH: ${{ fromJSON(steps.release.outputs.pr || '{}').headBranchName }}
+        run: gh workflow run ci.yml --repo "$GITHUB_REPOSITORY" --ref "$BRANCH"

@@ -1,0 +1,14 @@
+packages:
+  - apps/*
+  - services/*
+  - packages/*
+
+# Which packages may run install scripts. Prisma downloads its migration engine;
+# the others only build optional speed-ups.
+allowBuilds:
+  '@prisma/engines': true
+  prisma: true
+  cpu-features: false
+  esbuild: false
+  protobufjs: false
+  ssh2: false

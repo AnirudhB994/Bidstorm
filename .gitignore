@@ -1,0 +1,21 @@
+node_modules/
+dist/
+coverage/
+*.log
+*.tsbuildinfo
+.env
+.env.*
+!.env.example
+
+# personal notes, not for GitHub
+personal_ref_docs/
+rough_notes.txt
+SESSION_SUMMARY.md
+
+# Prisma client, rebuilt by pnpm install
+**/src/generated/
+
+docs/
+CLAUDE.md
+
+

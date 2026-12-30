@@ -1,0 +1,45 @@
+name: bidstorm-dev
+
+services:
+  postgres:
+    image: postgres:18
+    environment:
+      POSTGRES_USER: bidstorm
+      POSTGRES_PASSWORD: bidstorm
+      POSTGRES_DB: core_db
+    ports:
+      - 127.0.0.1:5432:5432
+    configs:
+      # Runs only when the volume is empty
+      - source: create_bidding_db
+        target: /docker-entrypoint-initdb.d/create_bidding_db.sql
+    volumes:
+      # PostgreSQL 18 images keep data in a subfolder here, not in /data
+      - postgres_data:/var/lib/postgresql
+    healthcheck:
+      # -h: the temporary server used during first setup doesn't listen on TCP
+      test: pg_isready -h 127.0.0.1 -U bidstorm -d bidding_db
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+  redis:
+    image: redis:8
+    command: redis-server --appendonly yes --maxmemory-policy noeviction
+    ports:
+      - 127.0.0.1:6379:6379
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: redis-cli ping
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+configs:
+  create_bidding_db:
+    content: CREATE DATABASE bidding_db;
+
+volumes:
+  postgres_data:
+  redis_data:

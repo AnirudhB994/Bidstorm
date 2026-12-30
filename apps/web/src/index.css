@@ -1,0 +1,37 @@
+@import 'tailwindcss';
+@import '@fontsource-variable/geist';
+
+@theme {
+  --font-sans: 'Geist Variable', system-ui, sans-serif;
+
+  --color-petrol: #0f4c5c;
+  --color-petrol-deep: #0a3844;
+  --color-marigold: #ffc21a; /* paddles only: it always stands for a bidder */
+  --color-ink: #10262e;
+  --color-slate: #4d646d;
+  --color-mist: #e8eff1;
+  --color-alert: #b3261e;
+  --color-field: #7a8f97; /* input borders */
+
+  --ease-paddle: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@layer base {
+  body {
+    background: white;
+    color: var(--color-ink);
+  }
+
+  :focus-visible {
+    outline: 3px solid var(--color-petrol);
+    outline-offset: 2px;
+  }
+}
+
+/* Headings, paddles and, later, prices */
+@utility display {
+  font-weight: 600;
+  line-height: 1.1;
+  letter-spacing: -0.025em;
+  font-variant-numeric: tabular-nums;
+}
