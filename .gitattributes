@@ -1,0 +1,2 @@
+# Husky runs these with sh, which fails on Windows line endings
+.husky/* text eol=lf

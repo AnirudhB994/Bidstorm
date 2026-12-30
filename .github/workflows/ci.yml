@@ -1,0 +1,32 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [dev]
+  workflow_dispatch: # release.yml starts CI on the release pull request
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0 # the commit message check compares with main
+          persist-credentials: false
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 26
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Commit messages
+        run: pnpm exec commitlint --from origin/main --to HEAD --verbose
+      - run: pnpm lint
+      - run: pnpm typecheck
+      # Testcontainers starts PostgreSQL and Redis with the runner's own Docker
+      - run: pnpm test
