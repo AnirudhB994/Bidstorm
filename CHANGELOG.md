@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.3.0](https://github.com/AnirudhB994/Bidstorm/compare/v0.2.0...v0.3.0) (2026-12-31)
+
+
+### Features
+
+* added race-free bidding and the auctions API ([38cc837](https://github.com/AnirudhB994/Bidstorm/commit/38cc837599d85d6fc2303e49506679743cc4a8bc))
+
 ## [0.2.0](https://github.com/AnirudhB994/Bidstorm/compare/v0.1.0...v0.2.0) (2026-12-31)
 
 
