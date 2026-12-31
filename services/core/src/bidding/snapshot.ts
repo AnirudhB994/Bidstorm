@@ -1,7 +1,7 @@
-import type { AuctionSnapshot } from '@bidstorm/shared/types'
+import type { AuctionSnapshot, Bid } from '@bidstorm/shared/types'
 import { pool } from './db.ts'
 
-type AuctionRow = {
+export type AuctionRow = {
   id: string
   status: 'live' | 'closed'
   start_price: number
@@ -14,17 +14,41 @@ type AuctionRow = {
   server_now: Date
 }
 
-export async function getSnapshot(auctionId: string): Promise<AuctionSnapshot | null> {
-  const { rows } = await pool.query<AuctionRow>(
-    `SELECT id, status, start_price, min_increment, current_price, bid_count,
-            highest_bidder_id, highest_bidder_name, ends_at, now() AS server_now
-     FROM auctions WHERE id = $1`,
-    [auctionId],
-  )
-  return rows[0] ? toSnapshot(rows[0]) : null
+export type BidRow = {
+  id: string
+  auction_id: string
+  bidder_id: string
+  bidder_name: string
+  amount: number
+  created_at: Date
 }
 
-function toSnapshot(row: AuctionRow): AuctionSnapshot {
+export const auctionColumns = `id, status, start_price, min_increment, current_price, bid_count,
+  highest_bidder_id, highest_bidder_name, ends_at, now() AS server_now`
+export const bidColumns = 'id, auction_id, bidder_id, bidder_name, amount, created_at'
+
+export async function getSnapshot(auctionId: string): Promise<AuctionSnapshot | null> {
+  const [auction] = await getSnapshots([auctionId])
+  return auction ?? null
+}
+
+/** Leaves out unknown IDs, and returns the rest in no particular order. */
+export async function getSnapshots(auctionIds: string[]): Promise<AuctionSnapshot[]> {
+  const { rows } = await pool.query<AuctionRow>(`SELECT ${auctionColumns} FROM auctions WHERE id = ANY($1)`, [
+    auctionIds,
+  ])
+  return rows.map(toSnapshot)
+}
+
+export async function getRecentBids(auctionId: string): Promise<Bid[]> {
+  const { rows } = await pool.query<BidRow>(
+    `SELECT ${bidColumns} FROM bids WHERE auction_id = $1 ORDER BY id DESC LIMIT 20`,
+    [auctionId],
+  )
+  return rows.map(toBid)
+}
+
+export function toSnapshot(row: AuctionRow): AuctionSnapshot {
   return {
     auctionId: row.id,
     status: row.status,
@@ -37,5 +61,16 @@ function toSnapshot(row: AuctionRow): AuctionSnapshot {
     highestBidderName: row.highest_bidder_name,
     endsAt: row.ends_at.toISOString(),
     serverNow: row.server_now.toISOString(),
+  }
+}
+
+export function toBid(row: BidRow): Bid {
+  return {
+    id: row.id,
+    auctionId: row.auction_id,
+    bidderId: row.bidder_id,
+    bidderName: row.bidder_name,
+    amount: row.amount,
+    createdAt: row.created_at.toISOString(),
   }
 }

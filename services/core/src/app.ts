@@ -7,6 +7,7 @@ import type { Redis } from 'ioredis'
 import { pinoHttp } from 'pino-http'
 import { z } from 'zod'
 import { createAuthRouter } from './auth/routes.ts'
+import { createBiddingRouter } from './bidding/index.ts'
 import type { PrismaClient } from './generated/prisma/client.ts'
 import { createListingsRouter } from './listings/routes.ts'
 
@@ -52,6 +53,7 @@ export function createApp({ db, redis, readyChecks }: AppDeps): express.Express 
 
   app.use('/api/v1/auth', createAuthRouter({ db, redis }))
   app.use('/api/v1/listings', createListingsRouter(db))
+  app.use('/api/v1/auctions', createBiddingRouter())
 
   app.use(() => {
     throw new AppError('NOT_FOUND', 'No such route')
@@ -87,8 +89,9 @@ export const errorHandler: ErrorRequestHandler = (err: unknown, req, res, next) 
   const requestId = String(req.id)
   if (appError.code === 'INTERNAL_ERROR') logger.error({ err, requestId }, 'Unexpected error')
 
-  const body: ErrorBody = { error: { code: appError.code, message: appError.message, requestId } }
-  res.status(appError.status).json(body)
+  const { code, message, details, status } = appError
+  const body: ErrorBody = { error: { code, message, requestId, details } }
+  res.status(status).json(body)
 }
 
 function toAppError(err: unknown): AppError {
