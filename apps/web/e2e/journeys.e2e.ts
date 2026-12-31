@@ -18,6 +18,8 @@ async function fillRegistration(page: Page) {
 
 async function createDraft(page: Page, title: string) {
   await page.getByRole('link', { name: 'Sell', exact: true }).click()
+  // Browse has a Category field too, and using it would cancel the move to this page
+  await expect(heading(page, 'List an item')).toBeVisible()
   await page.getByLabel('Category').selectOption('art')
   await page.getByLabel('Title').fill(title)
   await page.getByLabel('Description').fill('Oil on canvas')
