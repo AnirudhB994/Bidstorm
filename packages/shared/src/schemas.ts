@@ -62,6 +62,8 @@ export const createListingSchema = z.discriminatedUnion('category', [
 ])
 export type CreateListingInput = z.infer<typeof createListingSchema>
 
+export const placeBidSchema = z.object({ amount: paise('Enter your bid') })
+
 const listingStatusSchema = z.enum(['draft', 'live', 'closed'])
 export const listingAttributesSchema = z.record(z.string(), z.union([z.string(), z.number()]))
 

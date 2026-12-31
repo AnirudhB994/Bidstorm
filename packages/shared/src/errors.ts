@@ -20,7 +20,7 @@ export const errorStatus = {
 export type ErrorCode = keyof typeof errorStatus
 
 export type ErrorBody = {
-  error: { code: ErrorCode; message: string; requestId: string }
+  error: { code: ErrorCode; message: string; requestId: string; details?: Record<string, unknown> }
 }
 
 export class AppError extends Error {
