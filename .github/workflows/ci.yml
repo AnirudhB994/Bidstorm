@@ -30,3 +30,7 @@ jobs:
       - run: pnpm typecheck
       # Testcontainers starts PostgreSQL and Redis with the runner's own Docker
       - run: pnpm test
+      # The browser tests start the app themselves, on databases of their own
+      - name: Install the test browser
+        run: pnpm --filter @bidstorm/web exec playwright install --with-deps --only-shell chromium
+      - run: pnpm test:e2e

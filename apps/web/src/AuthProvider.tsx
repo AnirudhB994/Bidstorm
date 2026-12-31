@@ -3,7 +3,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { createContext, use, useMemo, type ReactNode } from 'react'
 import * as api from './api.ts'
 import { Button } from './components/Button.tsx'
-import { sessionKey } from './queryClient.ts'
+import { forgetUser, sessionKey } from './queryClient.ts'
 
 type Auth = {
   user: api.User | null
@@ -43,9 +43,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       },
       logout: async () => {
         await api.logout()
-        queryClient.setQueryData(sessionKey, null)
-        // The next user must not see this user's data. Not clear(), which would detach the session query above
-        queryClient.removeQueries({ predicate: (query) => query.queryKey[0] !== sessionKey[0] })
+        forgetUser()
       },
     }),
     [user, queryClient],

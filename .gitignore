@@ -1,6 +1,7 @@
 node_modules/
 dist/
 coverage/
+test-results/
 *.log
 *.tsbuildinfo
 .env
@@ -9,7 +10,7 @@ coverage/
 
 # personal notes, not for GitHub
 personal_ref_docs/
-rough_notes.txt
+rough_notes*.txt
 SESSION_SUMMARY.md
 
 # Prisma client, rebuilt by pnpm install
