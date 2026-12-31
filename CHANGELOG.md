@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.2.0](https://github.com/AnirudhB994/Bidstorm/compare/v0.1.0...v0.2.0) (2026-12-31)
+
+
+### Features
+
+* added listings and publishing the listing to auction ([4fa9ca2](https://github.com/AnirudhB994/Bidstorm/commit/4fa9ca273cc61d1287bd531d722f2affef5238e1))
+
 ## 0.1.0 (2026-12-30)
 
 
