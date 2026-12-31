@@ -8,6 +8,7 @@ import { pinoHttp } from 'pino-http'
 import { z } from 'zod'
 import { createAuthRouter } from './auth/routes.ts'
 import type { PrismaClient } from './generated/prisma/client.ts'
+import { createListingsRouter } from './listings/routes.ts'
 
 const READY_TIMEOUT_MS = 2000
 
@@ -50,6 +51,7 @@ export function createApp({ db, redis, readyChecks }: AppDeps): express.Express 
   app.use(express.json())
 
   app.use('/api/v1/auth', createAuthRouter({ db, redis }))
+  app.use('/api/v1/listings', createListingsRouter(db))
 
   app.use(() => {
     throw new AppError('NOT_FOUND', 'No such route')

@@ -17,7 +17,7 @@ export function useValidatedForm<T>(schema: z.ZodType<T>, submit: (input: T) => 
       return
     }
     // Reversed, so each field keeps its first message
-    const errors = Object.fromEntries(result.error.issues.map((i) => [String(i.path[0]), i.message]).reverse())
+    const errors = Object.fromEntries(result.error.issues.map((i) => [String(i.path.at(-1)), i.message]).reverse())
     setFieldErrors(errors)
     mutation.reset()
     form.querySelector<HTMLInputElement>(Object.keys(errors).map((name) => `[name="${name}"]`).join())?.focus()

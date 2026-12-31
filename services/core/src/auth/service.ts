@@ -1,10 +1,13 @@
 import { AppError } from '@bidstorm/shared/errors'
+import { logger } from '@bidstorm/shared/logger'
 import type { LoginInput, RegisterInput } from '@bidstorm/shared/schemas'
 import { Prisma, type PrismaClient } from '../generated/prisma/client.ts'
 import { hashPassword, verifyPassword } from './passwords.ts'
 import { hashRefreshToken, newRefreshToken } from './tokens.ts'
 
 export const REFRESH_TOKEN_DAYS = 7
+// Two tabs may send the same token at almost the same moment, so only a later reuse counts as theft
+const REUSE_GRACE_MS = 10_000
 
 export type AuthUser = { id: string; email: string; name: string }
 export type Session = { user: AuthUser; refreshToken: string }
@@ -44,20 +47,39 @@ export function createAuthService(db: PrismaClient) {
     return { user: { id: found.id, email: found.email, name: found.name }, refreshToken }
   }
 
-  function rotateRefreshToken(raw: string): Promise<Session> {
-    return db.$transaction(async (tx) => {
+  async function rotateRefreshToken(raw: string): Promise<Session> {
+    const session = await db.$transaction(async (tx) => {
       // One conditional update, so only one of several simultaneous requests can use the token
       const [used] = await tx.refreshToken.updateManyAndReturn({
         where: { tokenHash: hashRefreshToken(raw), revokedAt: null, expiresAt: { gt: new Date() } },
         data: { revokedAt: new Date() },
-        select: { user: { select: userFields } },
+        select: { familyId: true, user: { select: userFields } },
       })
-      if (!used) throw new AppError('UNAUTHENTICATED', 'Please log in to continue')
+      if (!used) return null
 
       const refreshToken = newRefreshToken()
-      await tx.refreshToken.create({ data: { userId: used.user.id, ...tokenRow(refreshToken) } })
+      await tx.refreshToken.create({ data: { userId: used.user.id, familyId: used.familyId, ...tokenRow(refreshToken) } })
       return { user: used.user, refreshToken }
     })
+    if (session) return session
+
+    // Outside the transaction, so the error below can't undo it
+    await endSessionIfReused(raw)
+    throw new AppError('UNAUTHENTICATED', 'Please log in to continue')
+  }
+
+  /** An old token used again means someone copied it. The thief may hold the newest one, so every token of that login ends. */
+  async function endSessionIfReused(raw: string): Promise<void> {
+    const reused = await db.refreshToken.findFirst({
+      where: { tokenHash: hashRefreshToken(raw), revokedAt: { lt: new Date(Date.now() - REUSE_GRACE_MS) } },
+      select: { familyId: true, userId: true },
+    })
+    if (!reused) return
+    const { count } = await db.refreshToken.updateMany({
+      where: { familyId: reused.familyId, revokedAt: null },
+      data: { revokedAt: new Date() },
+    })
+    if (count > 0) logger.warn({ userId: reused.userId }, 'Refresh token reused, session ended')
   }
 
   async function logout(raw: string): Promise<void> {

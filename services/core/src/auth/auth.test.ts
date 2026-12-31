@@ -122,6 +122,29 @@ test('10 refreshes at once with one token: exactly one works', async () => {
   expect(results.map((r) => r.status).sort()).toEqual([200, ...Array<number>(9).fill(401)])
 })
 
+test('an old refresh token used again ends that session, but not the other sessions of the user', async () => {
+  const { email, cookie: stolen, res } = await register()
+  const otherDevice = cookieOf(await post('login', { email, password }).expect(200))
+  const second = cookieOf(await post('refresh', {}, stolen).expect(200))
+  const newest = cookieOf(await post('refresh', {}, second).expect(200))
+  // Moves both uses into the past, beyond the time allowed for another tab
+  await db.refreshToken.updateMany({
+    where: { userId: res.body.user.id, revokedAt: { not: null } },
+    data: { revokedAt: new Date(Date.now() - 11_000) },
+  })
+
+  await post('refresh', {}, stolen).expect(401)
+  await post('refresh', {}, newest).expect(401)
+  await post('refresh', {}, otherDevice).expect(200)
+})
+
+test('the sixth registration attempt within a minute returns RATE_LIMITED, without using up logins', async () => {
+  for (let i = 0; i < 5; i++) await register()
+  const res = await post('register', { email: `${randomUUID()}@example.com`, password, name: 'Asha' }).expect(429)
+  expect(res.body.error.code).toBe('RATE_LIMITED')
+  await post('login', { email: 'nobody@example.com', password }).expect(401)
+})
+
 test('a missing, unknown or expired refresh token returns 401', async () => {
   await post('refresh').expect(401)
   await post('refresh', {}, 'refresh_token=unknown').expect(401)

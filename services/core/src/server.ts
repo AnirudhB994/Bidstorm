@@ -3,6 +3,7 @@ import { PrismaPg } from '@prisma/adapter-pg'
 import { Redis } from 'ioredis'
 import pg from 'pg'
 import { createApp } from './app.ts'
+import { checkBiddingDb } from './bidding/index.ts'
 import { parseEnv, type Env } from './env.ts'
 import { PrismaClient } from './generated/prisma/client.ts'
 
@@ -26,6 +27,7 @@ const app = createApp({
   redis,
   readyChecks: {
     core_db: () => coreDb.query('SELECT 1'),
+    bidding_db: checkBiddingDb,
     redis: () => redis.ping(),
   },
 })
